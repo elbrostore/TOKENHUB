@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
     );
     url.searchParams.set(
       "site",
-      req.headers.get("origin") ?? "https://tokenhub-alpha.vercel.app",
+      req.headers.get("origin") ?? "https://tokenhub-coral.vercel.app",
     );
     url.searchParams.set("max", "50");
     url.searchParams.set("aff_sub4", authData.user.id);
@@ -130,6 +130,18 @@ Deno.serve(async (req) => {
       const trackingUrl = getText(
         item.link ?? item.url ?? item.tracking_url ?? item.click_url,
       );
+      const rawCategory = getText(
+        item.category ?? item.type ?? item.offer_type,
+      ).toLowerCase();
+      const category = rawCategory.includes("survey")
+        ? "surveys"
+        : rawCategory.includes("ptc") || rawCategory.includes("click")
+          ? "ptc"
+          : rawCategory.includes("short")
+            ? "shortlinks"
+            : rawCategory.includes("task")
+              ? "tasks"
+              : "offers";
 
       return {
         id: getText(item.id ?? item.offer_id) || `ogads-${index}`,
@@ -147,7 +159,7 @@ Deno.serve(async (req) => {
         // Displayed reward is therefore 20 tokens per $1 payout.
         reward: Math.floor(payout * 20),
 
-        category: "offers",
+        category,
         devices: getList(item.devices ?? item.device),
         countries: getList(item.countries ?? item.country),
         steps: [],
