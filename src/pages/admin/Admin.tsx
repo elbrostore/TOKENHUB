@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Search } from "lucide-react";
 import {
   adminAllWithdrawals, adminReviewWithdrawal, adminSaveSettings,
@@ -173,7 +173,7 @@ function SettingsAdmin() {
       await adminSaveSettings({
         min_withdrawal_tokens: Math.max(1, Math.floor(Number(min ?? s.min_withdrawal_tokens))),
         referral_reward_tokens: Math.max(0, Math.floor(Number(ref ?? s.referral_reward_tokens))),
-        payout_methods: (methods ?? s.payout_methods.join(",")).split(",").map((m) => m.trim().toLowerCase().replace(/\s+/g, "_")).filter(Boolean),
+        payout_methods: (methods ?? s.payout_methods.join(",")).split(",").map((m) => m.trim().toLowerCase().replace(/\\s+/g, "_")).filter(Boolean),
       });
       setMsg({ kind: "success", text: "Settings saved." }); settings.reload();
     } catch (e) { setMsg({ kind: "error", text: friendlyError(e) }); }
