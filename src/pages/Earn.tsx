@@ -10,26 +10,18 @@ import {
 } from "lucide-react";
 
 import {
-  fetchMyCompletions,
-  fetchTasks,
-  startTask,
   fetchOgadsCatalog,
 } from "../lib/api";
 
 import { formatTokens, friendlyError } from "../lib/format";
-import { useAsync } from "../hooks/useAsync";
-
 import {
   Alert,
   Badge,
   EmptyState,
-  ErrorState,
   Loading,
 } from "../components/ui";
 
 import type {
-  Task,
-  TaskCompletion,
   OgadsOffer,
   OfferCategory,
 } from "../lib/types";
@@ -48,17 +40,6 @@ function safeUrl(url: string | null): string | null {
   }
 }
 
-function taskState(task: Task, completions: TaskCompletion[]) {
-  const mine = completions.filter((c) => c.task_id === task.id);
-  const done = mine.filter((c) => c.status === "completed").length;
-  const open = mine.some((c) => c.status === "started");
-
-  return {
-    done,
-    open,
-    limitReached: done >= task.max_completions_per_user,
-  };
-}
 
 const categories: {
   id: "all" | OfferCategory;
@@ -170,9 +151,6 @@ function OfferCard({
 }
 
 export function Earn() {
-  const tasks = useAsync(fetchTasks, []);
-  const completions = useAsync(fetchMyCompletions, []);
-
   const [catalog, setCatalog] = useState<OgadsOffer[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -245,48 +223,6 @@ export function Earn() {
     });
   };
 
-  const begin = async (task: Task) => {
-    setBusy(task.id);
-    setMessage(null);
-
-    const popup = window.open("about:blank", "_blank");
-
-    if (popup) popup.opener = null;
-
-    try {
-      const result = await startTask(task.id);
-      const url = safeUrl(result.action_url);
-
-      if (url && popup) {
-        popup.location.replace(url);
-
-        setMessage({
-          kind: "success",
-          text: "Task started. Tokens are credited after provider confirmation.",
-        });
-      } else {
-        popup?.close();
-
-        setMessage({
-          kind: "error",
-          text: !url
-            ? "This task has no valid provider link configured yet."
-            : "Your browser blocked the new tab. Allow pop-ups and try again.",
-        });
-      }
-
-      completions.reload();
-    } catch (error) {
-      popup?.close();
-
-      setMessage({
-        kind: "error",
-        text: friendlyError(error),
-      });
-    } finally {
-      setBusy(null);
-    }
-  };
 
   const filteredOffers = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -305,25 +241,6 @@ export function Earn() {
     });
   }, [catalog, selectedCategory, search]);
 
-  if (tasks.loading || completions.loading) {
-    return <Loading />;
-  }
-
-  if (tasks.error) {
-    return <ErrorState message={tasks.error} onRetry={tasks.reload} />;
-  }
-
-  if (completions.error) {
-    return (
-      <ErrorState
-        message={completions.error}
-        onRetry={completions.reload}
-      />
-    );
-  }
-
-  const list = tasks.data ?? [];
-  const mine = completions.data ?? [];
 
   return (
     <>
@@ -455,73 +372,6 @@ export function Earn() {
         )}
       </section>
 
-      <section>
-        <h3>Available Tasks</h3>
-
-        {!list.length ? (
-          <EmptyState
-            title="No active tasks right now"
-            text="Check back soon: new earning opportunities are published regularly."
-          />
-        ) : (
-          <div className="card-grid">
-            {list.map((task) => {
-              const st = taskState(task, mine);
-
-              return (
-                <article className="task-card" key={task.id}>
-                  <div className="task-card-top">
-                    <div className="task-icon">
-                      <Zap size={21} />
-                    </div>
-
-                    <span className="chip">{task.task_type}</span>
-                  </div>
-
-                  <h4>{task.title}</h4>
-
-                  <p>
-                    {task.description ||
-                      "Complete this activity to earn tokens."}
-                  </p>
-
-                  <div className="task-card-bottom">
-                    <div className="reward">
-                      <strong>+{formatTokens(task.reward)}</strong>
-                      <span>tokens</span>
-                    </div>
-
-                    {st.limitReached ? (
-                      <Badge status="completed" />
-                    ) : (
-                      <button
-                        className="primary-button small"
-                        disabled={busy === task.id}
-                        onClick={() => begin(task)}
-                      >
-                        {st.open ? "Continue" : "Start"}
-                        <ArrowUpRight size={14} />
-                      </button>
-                    )}
-                  </div>
-
-                  {st.open && !st.limitReached && (
-                    <div className="muted">
-                      In progress: waiting for provider confirmation.
-                    </div>
-                  )}
-
-                  {st.done > 0 && (
-                    <div className="muted">
-                      Completed {st.done} / {task.max_completions_per_user}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
     </>
   );
 }
