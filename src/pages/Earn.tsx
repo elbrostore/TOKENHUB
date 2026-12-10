@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   ShieldCheck,
   Zap,
-  ExternalLink,
   Gift,
   Search,
   RefreshCw,
@@ -79,7 +78,7 @@ function OfferCard({
   busy,
 }: {
   offer: OgadsOffer;
-  onOpen: (offer: OgadsOffer) => void;
+  onOpen: () => void;
   busy: boolean;
 }) {
   const image = safeUrl(offer.image) || safeUrl(offer.cover);
@@ -228,7 +227,7 @@ export function Earn() {
       return;
     }
 
-    const opened = window.open(url, "_blank", "noopener,noreferrer");
+    const opened = window.open(url, "_blank");
 
     if (!opened) {
       setMessage({
@@ -237,6 +236,8 @@ export function Earn() {
       });
       return;
     }
+
+    opened.opener = null;
 
     setMessage({
       kind: "success",
