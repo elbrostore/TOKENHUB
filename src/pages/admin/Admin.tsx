@@ -1,18 +1,15 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
 import { Search } from "lucide-react";
 import {
-  adminAllTasks, adminAllWithdrawals, adminProviderEvents, adminReviewWithdrawal, adminSaveSettings,
-  adminSaveTask, adminSetUserActive, adminStats, adminUsers, emailMap, fetchSettings, fetchTransactions, PAGE_SIZE,
+  adminAllWithdrawals, adminReviewWithdrawal, adminSaveSettings,
+  adminSetUserActive, adminStats, adminUsers, emailMap, fetchSettings, fetchTransactions, PAGE_SIZE,
 } from "../../lib/api";
-import type { TaskInput } from "../../lib/api";
 import { formatDate, formatSigned, formatTokens, friendlyError, methodLabel, transactionLabel } from "../../lib/format";
 import { useAsync } from "../../hooks/useAsync";
 import { useAuth } from "../../auth/useAuth";
 import { Alert, Badge, EmptyState, ErrorState, Loading, Pagination, Panel, StatCard } from "../../components/ui";
-import type { Task } from "../../lib/types";
 
-const TABS = ["Overview", "Users", "Tasks", "Withdrawals", "Transactions", "Provider events", "Settings"] as const;
+const TABS = ["Overview", "Users", "Withdrawals", "Transactions", "Settings"] as const;
 type Tab = (typeof TABS)[number];
 
 export function Admin() {
@@ -29,10 +26,8 @@ export function Admin() {
       </div>
       {tab === "Overview" && <Overview />}
       {tab === "Users" && <Users />}
-      {tab === "Tasks" && <Tasks />}
       {tab === "Withdrawals" && <WithdrawalsAdmin />}
       {tab === "Transactions" && <TransactionsAdmin />}
-      {tab === "Provider events" && <Events />}
       {tab === "Settings" && <SettingsAdmin />}
     </>
   );
@@ -92,81 +87,6 @@ function Users() {
             </tbody></table></div>
         )}
       <Pagination page={page} total={total} onPage={setPage} />
-    </Panel>
-  );
-}
-
-const emptyTask: TaskInput = { title: "", description: "", task_type: "offer", reward: 0, provider: "", action_url: "", is_active: true, max_completions_per_user: 1 };
-
-function Tasks() {
-  const tasks = useAsync(adminAllTasks, []);
-  const [editing, setEditing] = useState<(Task | null)>(null);
-  const [form, setForm] = useState<TaskInput>(emptyTask);
-  const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
-  const [open, setOpen] = useState(false);
-
-  const edit = (t: Task | null) => {
-    setEditing(t);
-    setForm(t ? { title: t.title, description: t.description ?? "", task_type: t.task_type, reward: t.reward, provider: t.provider ?? "", action_url: t.action_url ?? "", is_active: t.is_active, max_completions_per_user: t.max_completions_per_user } : emptyTask);
-    setOpen(true); setMsg(null);
-  };
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    try {
-      await adminSaveTask(editing?.id ?? null, {
-        ...form, reward: Math.max(0, Math.floor(Number(form.reward))), max_completions_per_user: Math.max(1, Math.floor(Number(form.max_completions_per_user))),
-        provider: form.provider?.trim().toLowerCase() || null, action_url: form.action_url?.trim() || null, description: form.description?.trim() || null,
-      });
-      setOpen(false); tasks.reload(); setMsg({ kind: "success", text: "Task saved." });
-    } catch (e) { setMsg({ kind: "error", text: friendlyError(e) }); }
-  };
-  const toggle = async (t: Task) => {
-    try { await adminSaveTask(t.id, { ...t, is_active: !t.is_active }); tasks.reload(); } catch (e) { setMsg({ kind: "error", text: friendlyError(e) }); }
-  };
-
-  return (
-    <Panel kicker="CATALOG" title="Task management" subtitle="Rewards are always taken from this table, never from a provider message."
-      action={<button className="primary-button small" onClick={() => edit(null)}>New task</button>}>
-      {msg && <Alert kind={msg.kind} onClose={() => setMsg(null)}>{msg.text}</Alert>}
-      {open && (
-        <form className="stack-form boxed" onSubmit={save}>
-          <label htmlFor="t-title">Title</label><input id="t-title" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-          <label htmlFor="t-desc">Description</label><input id="t-desc" value={form.description ?? ""} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          <div className="form-grid">
-            <div>
-  <label htmlFor="t-type">Type</label>
-  <select
-    id="t-type"
-    value={form.task_type}
-    onChange={(e) => setForm({ ...form, task_type: e.target.value })}
-  >
-    <option value="offer">Offer</option>
-    <option value="survey">Survey</option>
-    <option value="ptc">PTC</option>
-    <option value="shortlink">Shortlink</option>
-    <option value="task">Task</option>
-  </select>
-</div>
-            <div><label htmlFor="t-reward">Reward (tokens)</label><input id="t-reward" type="number" min={0} required value={form.reward} onChange={(e) => setForm({ ...form, reward: Number(e.target.value) })} /></div>
-            <div><label htmlFor="t-max">Max completions / user</label><input id="t-max" type="number" min={1} value={form.max_completions_per_user} onChange={(e) => setForm({ ...form, max_completions_per_user: Number(e.target.value) })} /></div>
-            <div><label htmlFor="t-provider">Provider key</label><input id="t-provider" placeholder="e.g. acme" value={form.provider ?? ""} onChange={(e) => setForm({ ...form, provider: e.target.value })} /></div>
-          </div>
-          <label htmlFor="t-url">Provider URL (use {"{click_id}"} where the provider expects the sub-id)</label>
-          <input id="t-url" type="url" placeholder="https://provider.example/offer?sub={click_id}" value={form.action_url ?? ""} onChange={(e) => setForm({ ...form, action_url: e.target.value })} />
-          <label className="check"><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> Active</label>
-          <div className="button-row"><button className="primary-button small" type="submit">Save task</button><button type="button" className="ghost-button small" onClick={() => setOpen(false)}>Cancel</button></div>
-        </form>
-      )}
-      {tasks.loading ? <Loading /> : tasks.error ? <ErrorState message={tasks.error} onRetry={tasks.reload} /> :
-        !tasks.data?.length ? <EmptyState title="No tasks yet" text="Create the first task to publish it to users." /> : (
-          <div className="table-scroll"><table className="data-table">
-            <thead><tr><th>Title</th><th>Provider</th><th className="num">Reward</th><th className="num">Max</th><th>Status</th><th /></tr></thead>
-            <tbody>{tasks.data.map((t) => (
-              <tr key={t.id}><td>{t.title}</td><td>{t.provider ?? "—"}</td><td className="num">{formatTokens(t.reward)}</td><td className="num">{t.max_completions_per_user}</td>
-                <td><Badge status={t.is_active ? "completed" : "rejected"} /></td>
-                <td className="actions"><button className="ghost-button small" onClick={() => edit(t)}>Edit</button><button className="ghost-button small" onClick={() => toggle(t)}>{t.is_active ? "Deactivate" : "Activate"}</button></td></tr>))}
-            </tbody></table></div>
-        )}
     </Panel>
   );
 }
@@ -235,22 +155,6 @@ function TransactionsAdmin() {
             </tbody></table></div>
         )}
       <Pagination page={page} total={result.data?.total ?? 0} onPage={setPage} />
-    </Panel>
-  );
-}
-
-function Events() {
-  const events = useAsync(adminProviderEvents, []);
-  return (
-    <Panel kicker="PROVIDERS" title="Provider event monitoring" subtitle="Latest 100 callbacks received. Rejected events indicate fraud attempts or misconfiguration.">
-      {events.loading ? <Loading /> : events.error ? <ErrorState message={events.error} onRetry={events.reload} /> :
-        !events.data?.length ? <EmptyState title="No provider events yet" text="Events appear here once a provider callback is connected and receives traffic." /> : (
-          <div className="table-scroll"><table className="data-table">
-            <thead><tr><th>Received</th><th>Provider</th><th>Event id</th><th>Type</th><th>Status</th><th>Reason</th></tr></thead>
-            <tbody>{events.data.map((e) => (
-              <tr key={e.id}><td>{formatDate(e.received_at)}</td><td>{e.provider}</td><td><code>{e.event_id}</code></td><td>{e.event_type}</td><td><Badge status={e.status} /></td><td>{e.error ?? "—"}</td></tr>))}
-            </tbody></table></div>
-        )}
     </Panel>
   );
 }
