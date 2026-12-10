@@ -202,7 +202,12 @@ export function Earn() {
       return;
     }
 
-    const opened = window.open(url, "_blank");
+    // A fresh click ID is returned by OGAds as {aff_sub} in its postback.
+    // The authenticated user ID remains in {aff_sub4}.
+    const trackingUrl = new URL(url);
+    trackingUrl.searchParams.set("aff_sub", crypto.randomUUID());
+
+    const opened = window.open(trackingUrl.toString(), "_blank");
 
     if (!opened) {
       setMessage({
