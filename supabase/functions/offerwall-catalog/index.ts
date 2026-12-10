@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
     );
     url.searchParams.set(
       "site",
-      req.headers.get("origin") ?? "https://tokenhub-coral.vercel.app",
+      req.headers.get("origin") ?? "https://tokenhub-alpha.vercel.app",
     );
     url.searchParams.set("max", "50");
     url.searchParams.set("aff_sub4", authData.user.id);
