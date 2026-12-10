@@ -160,8 +160,6 @@ export function Earn() {
 
   const [search, setSearch] = useState("");
 
-  const [busy, setBusy] = useState<string | null>(null);
-
   const [message, setMessage] = useState<{
     kind: "success" | "error";
     text: string;
@@ -263,7 +261,7 @@ export function Earn() {
       <section style={{ marginBottom: 30 }}>
         <div className="task-card-top" style={{ marginBottom: 14 }}>
           <div>
-            <h3 style={{ marginBottom: 5 }}>Featured opportunities</h3>
+            <h3 style={{ marginBottom: 5 }}>OGAds Offers</h3>
             <p className="muted" style={{ margin: 0 }}>
               Available offers from OGAds.
             </p>
