@@ -43,10 +43,8 @@ function Overview() {
       <StatCard label="Users" value={formatTokens(s.users)} caption={`${s.active_users} active`} tone="blue" icon={null} />
       <StatCard label="Tokens in wallets" value={formatTokens(s.tokens_in_wallets)} caption="Outstanding liability" tone="green" icon={null} />
       <StatCard label="Tokens issued" value={formatTokens(s.tokens_issued)} caption="Rewards + referrals" tone="purple" icon={null} />
-      <StatCard label="Verified completions" value={formatTokens(s.completions)} caption={`${s.active_tasks} active tasks`} tone="orange" icon={null} />
       <StatCard label="Pending withdrawals" value={formatTokens(s.pending_withdrawals)} caption={`${formatTokens(s.pending_withdrawal_tokens)} tokens on hold`} tone="orange" icon={null} />
       <StatCard label="Tokens paid out" value={formatTokens(s.paid_withdrawal_tokens)} caption="Withdrawals marked paid" tone="green" icon={null} />
-      <StatCard label="Rejected provider events" value={formatTokens(s.rejected_provider_events)} caption="Possible fraud or misconfiguration" tone="purple" icon={null} />
     </section>
   );
 }
