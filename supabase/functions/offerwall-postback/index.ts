@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
     if (!validUuid(userId)) return reject("Invalid user reference", 400);
     if (!validUuid(clickId)) return reject("Invalid click reference", 400);
     if (!offerId || offerId.length > 160) return reject("Invalid offer ID", 400);
-    if (!/^\d+(\\.\d{1,4})?$/.test(payoutRaw)) {
+    if (!/^\d+(\.\d{1,4})?$/.test(payoutRaw)) {
       return reject("Invalid payout", 400);
     }
 
