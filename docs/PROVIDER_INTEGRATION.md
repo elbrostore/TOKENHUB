@@ -1,22 +1,23 @@
-# Provider integration (architecture, not connected)
+# OGAds-only rewards integration
 
-No external provider is connected. Nothing here invents credentials or pretends a provider works.
+TOKENHUB uses OGAds as its only external offer provider. Do not add another offerwall provider or generic provider credentials.
 
-## Flow
-1. Admin creates a task (Admin > Tasks) with `provider` key (e.g. `acme`), `reward` and a provider URL containing `{click_id}`.
-2. User clicks **Start**: `start_task()` creates (or reuses) an open `task_completions` row with a random `click_id` and returns the URL with the id substituted. The provider must echo this id back (often called `sub_id` / `s1`).
-3. Provider calls `POST https://<project-ref>.supabase.co/functions/v1/provider-callback?provider=acme` with headers `x-timestamp` (unix seconds) and `x-signature` (hex HMAC-SHA256 of `${timestamp}.${rawBody}`, optional `sha256=` prefix) and JSON body `{ "event_id": "...", "click_id": "<uuid>", "event_type": "completed" }`.
-4. The function checks signature + 5-minute window, then `process_provider_event()` (service role only) checks: event id unseen, click exists and is still open, provider matches the task, user active. It then credits `tasks.reward` once and qualifies the referral reward on the referred user's first verified task.
+## Required server-side secrets
+- `OGADS_API_KEY`: authenticates the OGAds offer catalog request.
+- `OFFERWALL_SECRET_KEY`: legacy environment-variable name currently used only to authenticate the OGAds postback URL. Do not remove it until the postback function is migrated and OGAds is updated with the matching key.
+- Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions.
 
-## Fraud controls implemented
-- HMAC signature and replay window; per-provider secret; fails closed if the secret is missing.
-- Unique `(provider, event_id)`: replays return `duplicate`.
-- A click can complete once; per-task limit per user (`max_completions_per_user`).
-- Amount comes from the database; the provider payload amount is ignored.
-- Every event is logged in `provider_events` (visible in Admin > Provider events).
+Never place any of these secrets in Vercel client-side environment variables or commit them to GitHub.
 
-## Still required per real provider (BLOCKED: needs credentials/documentation)
-- Provider account, postback format and its real signature scheme (adapt `verifySignature`/`parseEvent` in the function).
-- `supabase secrets set PROVIDER_SECRET_<PROVIDER>=...` (never commit it).
-- Chargeback/reversal handling (provider-specific; not implemented).
-- IP/device fraud signals (not available without provider data).
+## OGAds conversion flow
+1. A signed-in TOKENHUB user loads the OGAds catalog.
+2. TOKENHUB includes the authenticated user UUID as `aff_sub4` and creates a unique click UUID as `aff_sub` when the user opens an offer.
+3. OGAds sends its configured postback to the `offerwall-postback` Edge Function.
+4. The function validates the shared key and references, then calls the idempotent `process_offerwall_transaction` database function.
+5. Tokens are credited only after a valid provider callback. Repeated callbacks for the same click and offer must not credit twice.
+
+## Provider scope
+- OGAds is the only supported offer provider.
+- The legacy generic `provider-callback` adapter and Offerwall.me launch flow are not part of the OGAds integration.
+- Do not delete existing wallet, transaction, provider-event, or user data as part of provider cleanup.
+- OGAds reversal/chargeback handling remains unavailable until OGAds documents a reversal callback parameter.
