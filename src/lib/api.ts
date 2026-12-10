@@ -19,6 +19,9 @@ import type {
 
 export const PAGE_SIZE = 15;
 
+const IP_GATEWAY_URL =
+  "https://tokenhub-ip-gateway.ayoubahssaini2.workers.dev";
+
 function unwrap<T>(
   result: {
     data: T | null;
@@ -43,6 +46,10 @@ export async function ensureAccount(): Promise<void> {
 
 export async function fetchIsAdmin(): Promise<boolean> {
   return Boolean(unwrap(await supabase.rpc("is_admin")));
+}
+
+export async function fetchIsOwner(): Promise<boolean> {
+  return Boolean(unwrap(await supabase.rpc("is_owner")));
 }
 
 export async function fetchProfile(
@@ -97,7 +104,7 @@ export async function fetchSettings(): Promise<PublicSettings> {
       map.get("referral_reward_tokens") ?? 0,
     ),
     payout_methods: Array.isArray(map.get("payout_methods"))
-      ? map.get("payout_methods") as string[]
+      ? (map.get("payout_methods") as string[])
       : [],
   };
 }
@@ -426,7 +433,7 @@ export async function emailMap(
   );
 }
 
-/* ---------- Offerwall Launch ---------- */
+/* ---------- Legacy Offerwall Launch ---------- */
 
 export async function createOfferwallSession(): Promise<{
   url: string;
@@ -506,7 +513,7 @@ export async function checkOfferwallIpHeaders(): Promise<OfferwallIpDiagnostic> 
   }
 
   const response = await fetch(
-    "https://tokenhub-ip-gateway.ayoubahssaini2.workers.dev/diagnostic",
+    `${IP_GATEWAY_URL}/diagnostic`,
     {
       method: "GET",
       headers: {
@@ -516,7 +523,7 @@ export async function checkOfferwallIpHeaders(): Promise<OfferwallIpDiagnostic> 
     },
   );
 
-  const data = await response.json();
+  const data = await response.json().catch(() => null);
 
   if (!response.ok || !data?.success || !data?.diagnostic) {
     throw new Error(
@@ -527,7 +534,7 @@ export async function checkOfferwallIpHeaders(): Promise<OfferwallIpDiagnostic> 
   return data as OfferwallIpDiagnostic;
 }
 
-/* ---------- Offerwall Catalog ---------- */
+/* ---------- OGAds Catalog ---------- */
 
 export async function fetchOfferwallCatalog(): Promise<OfferwallCatalog> {
   const {
@@ -542,7 +549,7 @@ export async function fetchOfferwallCatalog(): Promise<OfferwallCatalog> {
   }
 
   const response = await fetch(
-    "https://tokenhub-ip-gateway.ayoubahssaini2.workers.dev/catalog",
+    `${IP_GATEWAY_URL}/catalog`,
     {
       method: "POST",
       headers: {
@@ -554,35 +561,26 @@ export async function fetchOfferwallCatalog(): Promise<OfferwallCatalog> {
     },
   );
 
-  let data: unknown;
+  const data = await response.json().catch(() => null);
 
-  try {
-    data = await response.json();
-  } catch {
+  if (!response.ok) {
     throw new Error(
-      "The Offerwall server returned an invalid response.",
+      typeof data?.error === "string"
+        ? data.error
+        : "OGAds catalog request failed.",
     );
   }
 
-  if (!response.ok) {
-    const message =
-      typeof data === "object" &&
-      data !== null &&
-      "error" in data &&
-      typeof data.error === "string"
-        ? data.error
-        : "Offerwall catalog request failed.";
-
-    throw new Error(message);
-  }
-
   if (
-    typeof data !== "object" ||
-    data === null ||
-    !("offers" in data) ||
+    !data ||
+    data.success !== true ||
     !Array.isArray(data.offers)
   ) {
-    throw new Error("Invalid Offerwall catalog response.");
+    throw new Error(
+      typeof data?.error === "string"
+        ? data.error
+        : "Invalid OGAds catalog response.",
+    );
   }
 
   return data as OfferwallCatalog;
