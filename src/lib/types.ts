@@ -134,22 +134,22 @@ export interface PublicSettings {
   payout_methods: string[];
 }
 
-/* ---------- Offerwall safe catalog types ---------- */
+/* ---------- OGAds catalog types ---------- */
 
-export type OfferwallCategory =
+export type OfferCategory =
   | "offers"
   | "surveys"
   | "ptc"
   | "shortlinks"
   | "tasks";
 
-export interface OfferwallStep {
+export interface OfferStep {
   id: string;
   label: string;
   reward: number;
 }
 
-export interface OfferwallOffer {
+export interface OgadsOffer {
   id: string;
   provider: string;
   title: string;
@@ -157,16 +157,18 @@ export interface OfferwallOffer {
   image: string | null;
   cover: string | null;
   reward: number;
-  category: OfferwallCategory;
+  category: OfferCategory;
   devices: string[];
   countries: string[];
-  steps: OfferwallStep[];
+  steps: OfferStep[];
   multiStep: boolean;
+  url: string;
+  payout?: number;
 }
 
-export interface OfferwallCatalog {
+export interface OgadsCatalog {
   success: boolean;
   country: string | null;
-  offers: OfferwallOffer[];
-  errors: Partial<Record<OfferwallCategory, string>>;
+  offers: OgadsOffer[];
+  errors: Partial<Record<OfferCategory, string>>;
 }

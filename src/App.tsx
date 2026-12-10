@@ -16,11 +16,6 @@ import {
   Banknote,
 } from "lucide-react";
 
-import {
-  AdsterraAdTop,
-  AdsterraAdsBottom,
-} from "./components/AdsterraAds";
-
 import { AuthProvider } from "./auth/AuthProvider";
 import { useAuth } from "./auth/useAuth";
 import { fetchDashboard } from "./lib/api";
@@ -234,9 +229,6 @@ function Shell() {
         </header>
 
         <div className="page-content">
-          {/* Top advertisement - all user pages except Admin */}
-          {route !== "admin" && <AdsterraAdTop />}
-
           {/* User pages */}
           {route === "dashboard" && <Dashboard go={go} />}
           {route === "earn" && <Earn />}
@@ -261,9 +253,6 @@ function Shell() {
               <Admin />
             </Suspense>
           )}
-
-          {/* Bottom advertisements - before footer */}
-          {route !== "admin" && <AdsterraAdsBottom />}
 
           <footer className="footer">
             <div className="footer-brand">

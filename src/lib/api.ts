@@ -6,7 +6,7 @@ import type {
   AdminUser,
   AppNotification,
   Dashboard,
-  OfferwallCatalog,
+  OgadsCatalog,
   Profile,
   ProviderEvent,
   PublicSettings,
@@ -433,59 +433,6 @@ export async function emailMap(
   );
 }
 
-/* ---------- Legacy Offerwall Launch ---------- */
-
-export async function createOfferwallSession(): Promise<{
-  url: string;
-  expires_at: number;
-}> {
-  const {
-    data: { session },
-    error: sessionError,
-  } = await supabase.auth.getSession();
-
-  if (sessionError) {
-    throw new Error(
-      "Could not read your login session. Please sign in again.",
-    );
-  }
-
-  if (!session?.access_token) {
-    throw new Error(
-      "Your session has expired. Please sign in again.",
-    );
-  }
-
-  const { data, error } = await supabase.functions.invoke(
-    "offerwall-launch",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
-      },
-    },
-  );
-
-  if (error) {
-    console.error("Offerwall launch error:", error);
-    throw new Error(error.message || "Could not open Offerwall");
-  }
-
-  if (
-    !data ||
-    typeof data.url !== "string" ||
-    !data.url.startsWith("https://offerwall.me/offerwall/") ||
-    typeof data.expires_at !== "number"
-  ) {
-    throw new Error("Invalid Offerwall session response");
-  }
-
-  return {
-    url: data.url,
-    expires_at: data.expires_at,
-  };
-}
-
 /* ---------- Offerwall IP Diagnostic ---------- */
 
 export interface OfferwallIpDiagnostic {
@@ -536,7 +483,7 @@ export async function checkOfferwallIpHeaders(): Promise<OfferwallIpDiagnostic> 
 
 /* ---------- OGAds Catalog ---------- */
 
-export async function fetchOfferwallCatalog(): Promise<OfferwallCatalog> {
+export async function fetchOgadsCatalog(): Promise<OgadsCatalog> {
   const {
     data: { session },
     error: sessionError,
@@ -583,11 +530,5 @@ export async function fetchOfferwallCatalog(): Promise<OfferwallCatalog> {
     );
   }
 
-  return data as OfferwallCatalog;
-}
-
-/* ---------- Temporary Catalog Compatibility ---------- */
-
-export async function testOfferwallCatalog(): Promise<OfferwallCatalog> {
-  return fetchOfferwallCatalog();
+  return data as OgadsCatalog;
 }
