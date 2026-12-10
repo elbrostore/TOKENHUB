@@ -14,8 +14,7 @@ import {
   fetchMyCompletions,
   fetchTasks,
   startTask,
-  createOfferwallSession,
-  fetchOfferwallCatalog,
+  fetchOgadsCatalog,
 } from "../lib/api";
 
 import { formatTokens, friendlyError } from "../lib/format";
@@ -32,8 +31,8 @@ import {
 import type {
   Task,
   TaskCompletion,
-  OfferwallOffer,
-  OfferwallCategory,
+  OgadsOffer,
+  OfferCategory,
 } from "../lib/types";
 
 function safeUrl(url: string | null): string | null {
@@ -63,7 +62,7 @@ function taskState(task: Task, completions: TaskCompletion[]) {
 }
 
 const categories: {
-  id: "all" | OfferwallCategory;
+  id: "all" | OfferCategory;
   label: string;
 }[] = [
   { id: "all", label: "All offers" },
@@ -79,8 +78,8 @@ function OfferCard({
   onOpen,
   busy,
 }: {
-  offer: OfferwallOffer;
-  onOpen: () => void;
+  offer: OgadsOffer;
+  onOpen: (offer: OgadsOffer) => void;
   busy: boolean;
 }) {
   const image = safeUrl(offer.image) || safeUrl(offer.cover);
@@ -157,9 +156,9 @@ function OfferCard({
           className="primary-button small"
           onClick={onOpen}
           disabled={busy}
-          title="Open the Offerwall to find this opportunity"
+          title="Open this OGAds offer"
         >
-          View offers
+          Start offer
           <ArrowUpRight size={14} />
         </button>
       </div>
@@ -175,17 +174,16 @@ export function Earn() {
   const tasks = useAsync(fetchTasks, []);
   const completions = useAsync(fetchMyCompletions, []);
 
-  const [catalog, setCatalog] = useState<OfferwallOffer[]>([]);
+  const [catalog, setCatalog] = useState<OgadsOffer[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
   const [selectedCategory, setSelectedCategory] =
-    useState<"all" | OfferwallCategory>("all");
+    useState<"all" | OfferCategory>("all");
 
   const [search, setSearch] = useState("");
 
   const [busy, setBusy] = useState<string | null>(null);
-  const [offerwallBusy, setOfferwallBusy] = useState(false);
 
   const [message, setMessage] = useState<{
     kind: "success" | "error";
@@ -197,7 +195,7 @@ export function Earn() {
     setCatalogError(null);
 
     try {
-      const result = await fetchOfferwallCatalog();
+      const result = await fetchOgadsCatalog();
       setCatalog(result.offers || []);
 
       const failedCategories = Object.keys(result.errors || {});
@@ -218,12 +216,21 @@ export function Earn() {
     void loadCatalog();
   }, []);
 
-  const openOfferwall = async () => {
+  const openOffer = (offer: OgadsOffer) => {
     setMessage(null);
+    const url = safeUrl(offer.url);
 
-    const popup = window.open("about:blank", "_blank");
+    if (!url) {
+      setMessage({
+        kind: "error",
+        text: "This OGAds offer does not have a valid secure tracking link.",
+      });
+      return;
+    }
 
-    if (!popup) {
+    const opened = window.open(url, "_blank", "noopener,noreferrer");
+
+    if (!opened) {
       setMessage({
         kind: "error",
         text: "Your browser blocked the new tab. Allow pop-ups and try again.",
@@ -231,33 +238,10 @@ export function Earn() {
       return;
     }
 
-    popup.opener = null;
-    setOfferwallBusy(true);
-
-    try {
-      const session = await createOfferwallSession();
-      const url = safeUrl(session.url);
-
-      if (!url || !url.startsWith("https://offerwall.me/")) {
-        throw new Error("Invalid Offerwall URL returned by the server.");
-      }
-
-      popup.location.replace(url);
-
-      setMessage({
-        kind: "success",
-        text: "Offerwall opened. Complete offers honestly and wait for verified provider confirmation.",
-      });
-    } catch (error) {
-      popup.close();
-
-      setMessage({
-        kind: "error",
-        text: friendlyError(error),
-      });
-    } finally {
-      setOfferwallBusy(false);
-    }
+    setMessage({
+      kind: "success",
+      text: "OGAds offer opened. Tokens are credited only after verified provider confirmation.",
+    });
   };
 
   const begin = async (task: Task) => {
@@ -357,45 +341,13 @@ export function Earn() {
         </Alert>
       )}
 
-      <section className="task-card" style={{ marginBottom: 24 }}>
-        <div className="task-card-top">
-          <div className="task-icon">
-            <ExternalLink size={21} />
-          </div>
-
-          <span className="chip">Offerwall</span>
-        </div>
-
-        <h4>Discover earning opportunities</h4>
-
-        <p>
-          Explore offers, surveys and other activities from our
-          provider. Complete eligible activities and receive
-          tokens after verification.
-        </p>
-
-        <div className="task-card-bottom">
-          <div className="muted">
-            Secure provider verification
-          </div>
-
-          <button
-            className="primary-button small"
-            disabled={offerwallBusy}
-            onClick={openOfferwall}
-          >
-            {offerwallBusy ? "Opening..." : "Open Offerwall"}
-            <ArrowUpRight size={14} />
-          </button>
-        </div>
-      </section>
 
       <section style={{ marginBottom: 30 }}>
         <div className="task-card-top" style={{ marginBottom: 14 }}>
           <div>
             <h3 style={{ marginBottom: 5 }}>Featured opportunities</h3>
             <p className="muted" style={{ margin: 0 }}>
-              Available offers from our provider.
+              Available offers from OGAds.
             </p>
           </div>
 
@@ -494,8 +446,8 @@ export function Earn() {
               <OfferCard
                 key={`${offer.provider}-${offer.id}`}
                 offer={offer}
-                onOpen={openOfferwall}
-                busy={offerwallBusy}
+                onOpen={() => openOffer(offer)}
+                busy={false}
               />
             ))}
           </div>
