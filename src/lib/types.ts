@@ -160,7 +160,7 @@ export interface OgadsOffer {
   category: OfferCategory;
   devices: string[];
   countries: string[];
-  steps: OfferwallStep[];
+  steps: OfferStep[];
   multiStep: boolean;
   url: string;
   payout?: number;
@@ -170,5 +170,5 @@ export interface OgadsCatalog {
   success: boolean;
   country: string | null;
   offers: OgadsOffer[];
-  errors: Partial<Record<OfferwallCategory, string>>;
+  errors: Partial<Record<OfferCategory, string>>;
 }
