@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   ShieldCheck,
-  Zap,
   Gift,
   Search,
   RefreshCw,
